@@ -11,12 +11,12 @@ need space Pusan -> Mersin, 20x 20GP, green coffee beans. ready for pickup on sa
 Booking systems need this:
 
 ```json
-{"origin": "KRPUS", "destination": "TRMER", "container_type": "20DV", "quantity": 20, "commodity": "coffee beans", "cargo_ready_date": "2027-10-16", ...}
+{"origin": "KRPUS", "destination": "TRMER", "container_type": "20DV", "quantity": 20, "commodity": "coffee beans", "cargo_ready_date": "2027-10-16", "reefer_temp_c": null, "dangerous_goods": null}
 ```
 
-A very small language model, before any training, gets **none of 60** test emails fully right. A few minutes of training on a laptop gets it to **about 85%**. Training an existing model further on your own examples is called **fine-tuning**.
+In our first run, a small language model got **none of 60** test emails fully right. A few minutes of training on a laptop got it to **about 85%**. Training an existing model further on your own examples is called **fine-tuning**.
 
-The course then covers three more things: comparing training methods on a leaderboard, what the model gets wrong on ports it hasn't seen, and reinforcement learning. In reinforcement learning the model gets no right answers, only a score (the reward) for each attempt. You will also see the model collect a badly designed reward without doing the task.
+Would you trust it to book a shipment? You'll trace a wrong port code back to the limits of the training data, work through a lookup that catches it, and see why even a perfect leaderboard score could miss it. Then you'll change how the model learns and see what happens when it earns a perfect reward for doing the wrong job.
 
 ## Two ways in
 

@@ -11,10 +11,10 @@ Terms in **bold** are explained where they first appear. There is a [glossary](#
 
 ## Summary
 
-- **Training is great at teaching *how* to answer, and a poor way to teach *facts*.** A model learns formats, conventions and narrow tasks from a few hundred examples. It learns facts only when it saw them many times. For everything else it guesses, with no sign that it's guessing: our trained model books Jeddah cargo via Jebel Ali.
+- **Training can teach a format without guaranteeing the facts.** Our trained model returned a real port code for Jeddah, but it belonged to Jebel Ali. Extract the name from the email and look up the matching code in a maintained directory.
 - **Small models are enough for narrow tasks.** A model with 135 million **parameters** (135M) went from 0 to 87% of booking emails fully correct after about a minute of training. Parameters, also called **weights**, are the numbers inside a model that training adjusts.
 - **LoRA is the default for anything bigger.** It leaves the model unchanged and trains a small add-on, the **adapter**: about 1% of the weights (0.9% at rank 8 here; the rank sets the adapter's size). It needs far less memory, and the adapter file is ~18 MB.
-- **Reinforcement learning (RL) needs no right answers, only a checker.** A checker is a program that scores each answer. RL took email triage from 31% to 60–90% (median about 80%). It also learned, within about 10 steps, to satisfy a badly designed checker without doing the task.
+- **Reinforcement learning (RL) learns from scores on the model's own attempts.** A checker is a program that scores each answer. Our triage checker uses the correct labels to grade attempts. RL took email triage from 31% to 60–90% (median about 80%). It also learned, within about 10 steps, to satisfy a badly designed checker without doing the task.
 - **Measure, then read.** Every run here gets a score on test emails *and* a look at real outputs. In one run the **reward** (the checker's score, which training tries to raise) reached 100% while the model answered every email with the same label.
 
 Booking emails → JSON, one run each (timings vary by about ±20% between runs). The scores are measured on 60 held-out emails: test emails that were kept out of training. An **epoch** is one pass over the training data.
@@ -32,7 +32,7 @@ Booking emails → JSON, one run each (timings vary by about ±20% between runs)
 
 On a CPU limited to 4 threads, the 3-epoch full fine-tune took 2.6 minutes and LoRA 4.3 minutes, with identical scores. Expect roughly 2–3× longer on an average corporate laptop (an estimate).
 
-With 60 test emails, one email is worth about 1.7 points, and the margin of error on a single run is roughly ±8 points. All trained rows above are within noise of each other: the differences are too small to say which run is better.
+With 60 test emails, one email is worth about 1.7 points. The jump from 10% to 87% is substantial, but the gap from 87% to 92% is just three bookings. We'd need more evidence to call a winner among the top runs.
 
 ---
 
@@ -172,7 +172,7 @@ A low loss is needed, but it is not enough. A 1-epoch run cut the validation los
 
 ## 8. Learnings
 
-**Formats are learned; unseen facts are guessed.** Given ports it never saw, the trained model answered in valid JSON and picked the nearest port it knew: Jeddah became `AEJEA` (Jebel Ali), Montreal became `FRLEH` (Le Havre). Valparaíso got an invented `NLVAR`. Validate every code against master data, your official reference list of ports and codes.
+**A valid code can still name the wrong port.** All 32 ports on the booking test also appear in training. When we tried new ones, Jeddah became `AEJEA` (Jebel Ali) and Montreal became `FRLEH` (Le Havre). Both codes would pass a simple list check. [Mission 3](course/03-unseen-ports.md) works through a stronger design: extract the original names, look them up in an official directory and stop for review if a name has no unique match.
 
 **Small models can be enough.** A fully trained 135M model scored as well as LoRA on models 4× and 11× bigger, within the noise of a 60-email test. On narrow, consistent tasks, size matters less than you might expect.
 

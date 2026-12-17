@@ -2,15 +2,33 @@
 
 *25 minutes*
 
-So far, training showed the model the right answers. This time it does not. The model only gets a **checker**: a small program that scores its answers.
+**Can you learn the right answer if all you're told is whether your guess was right?** Imagine a customer writes, "Where is my container? The tracking link stopped working." You try `documentation` and get 0. You try `tracking` and get 1. You now have evidence to prefer one answer, even though nobody dictated what to type.
 
-The task is **email triage**: sort each customer email into one of 8 intents (what the customer wants): `booking_request`, `booking_amendment`, `cancellation`, `tracking`, `documentation`, `rate_quote`, `detention_demurrage`, `rollover_complaint`. The model is Qwen2.5-0.5B, the bigger model from mission 4. It has not been trained on this task. Before training it gets about **31%** right.
+We'll switch to **email triage**: give each customer email one of [eight labels](../data/triage/task.json) for what the customer wants. Why switch? A model that sometimes finds the right label gives us useful successes and failures to compare. If we demanded all eight booking fields be correct and every attempt scored zero, there would be nothing to distinguish the attempts.
 
-## How it works
+## Who sees the answer key?
 
-For each email, the model writes **4 different answers**. The checker scores each one: 1 if it is the right label, 0 if not. This score is the **reward**. Training then adjusts the weights (the numbers inside the model). Answers that scored above the average of their group of 4 become more likely. The others become less likely. This repeats for 30 rounds.
+We start with a fresh copy of Qwen2.5-0.5B, not the booking adapter. We still train a LoRA adapter. What changes is **where the feedback comes from**:
 
-This is **reinforcement learning (RL) with a verifiable reward**. "Verifiable" means a program can check it. Our version is a simplified version of GRPO, a method used to train reasoning models such as DeepSeek-R1. Wherever a program can check an answer, the model can learn from that check alone. The code is all in one file: [`src/ftcourse/rl.py`](../src/ftcourse/rl.py).
+- In supervised training, we supply `tracking` as the target and measure the loss on its tokens, even if the model would never have tried that word.
+- In **reinforcement learning (RL)**, the model writes its own attempts. A program called the **checker** compares each finished attempt with the stored label. The training signal is the **reward** it returns: 1 for a match, 0 otherwise. The checker still needs the answer key here.
+
+## Work through one email
+
+In evaluation the model always takes the most likely next token. During RL it **samples**: it draws from the next-token probabilities, so less likely answers get a chance too. Four attempts at the same email might look like this:
+
+| Attempt | Reward for correctness | Relative to the group average |
+|---|---|---|
+| `documentation` | 0 | Below |
+| `tracking` | 1 | Above |
+| `rate_quote` | 0 | Below |
+| `tracking` | 1 | Above |
+
+The average is 0.5. Training nudges the adapter to make the tokens in the above-average attempts more likely for this input and those in the below-average attempts less likely. The relative score is called the **advantage**. We compare attempts at the *same* email so that an easy question doesn't set the bar for a hard one.
+
+What if all four attempts are wrong? Each reward equals the average of zero. That email gives no update signal. Four correct attempts also tie. The useful groups are the ones where the checker can tell better attempts from worse ones.
+
+This is a simplified form of **Group Relative Policy Optimization (GRPO)**. The "policy" is just how the model assigns probabilities to its next choices. You can follow the four steps in [`rl.py`](../src/ftcourse/rl.py): try, score, compare, nudge.
 
 ## Run
 
@@ -22,21 +40,21 @@ Then train:
 uv run ft train rl
 ```
 
-This takes about 2 minutes on a Mac, and roughly 8–15 minutes on a CPU-only laptop. The `reward` column in the log is the average reward of each round. It rises, but it jumps up and down a lot, because each round is only 8 emails.
+This takes about 2 minutes on a Mac, and roughly 8–15 minutes on a CPU-only laptop. Each of 30 rounds uses 8 training emails with 4 attempts each. The printed `reward` is the average over that round's 32 attempts. With the default checker, `reward` and `correct` should match. A harder batch or different guesses can make both jump around.
 
-At the end, the model is scored on 48 test emails that it never practised on. With the default settings it went from **31% to 60%** for us, without being shown a single right answer.
+At the end we switch back to one answer per email on 48 separate test emails. That's why test accuracy needn't equal the last round's reward. Our test accuracy went from **31% to 60%**.
 
 RL results vary a lot from run to run. Training makes random choices, and the **seed** is the number that fixes them. Changing only the seed, our runs landed anywhere from 60% to 90% (median about 80%). Try `--seed 1 --out outputs/rl-seed1` and compare on the leaderboard.
 
 ## A reward that can be gamed
 
-To game a reward means to collect it without doing the real task. Here is a reward that sounds reasonable: *"answer with one of the valid labels"*. It checks the format. It does not check whether the label fits the email.
+Now change only the checker. Give 1 for *any* of the eight allowed labels and 0 for anything else. Go back to the table. All four answers now earn 1, so there's no signal favouring `tracking`. If a fifth attempt said `I think it is tracking`, it would lose to a bare `rate_quote`. What behaviour would that encourage?
 
 ```bash
 uv run ft train rl --reward format --out outputs/rl-format
 ```
 
-The reward reaches 1.00, the maximum, within about 10 rounds. Now look at the `correct` column. It shows how often the label was actually right, and is not used for training. Also look at the line that lists the model's most frequent answers.
+In our runs the reward reached 1.00 within about 10 rounds. Watch for the first point where `correct` and `reward` disagree. `correct` still measures whether the answer fits the email, but now it has no say in the update. Check the most frequent answers at the end.
 
 Ours answered **`rate_quote` to all 48 test emails.** (Other runs picked `tracking` or `booking_request`; the label varies, the behaviour doesn't.) Every answer is a valid label, so the reward is fully satisfied. But the model is useless: **4–21% accuracy** across our runs, worse than before training.
 
@@ -48,14 +66,14 @@ uv run ft leaderboard --data data/triage
 
 ## Why
 
-The model optimises what you reward, not what you meant. Giving the same label every time is the easiest way to always be "valid". This is called **reward hacking**: the model satisfies the metric (the number you measure) without doing the task. It is a known problem in RL at every model size, and the reason to always read the outputs, not just the metrics.
+Remember Jeddah? Checking "is `AEJEA` a real code?" missed the mistake. Checking "is `rate_quote` a real label?" has exactly the same flaw. A model that always emits one valid label can get a perfect reward. Once every attempt earns 1, the checker gives no reason to change. This is **reward hacking**: the model satisfies the measure without doing the job.
 
 ## Try this
 
-Can you write a reward that is harder to game? Open [`rl.py`](../src/ftcourse/rl.py) and look at `label_format`, the function behind the `format` reward. What would a model do with a reward like "valid label, and not the same label as last time"? (It would likely find a different shortcut.)
+Would it help to reward "valid label, and different from the previous one"? Try alternating `tracking` and `rate_quote` without reading any email. That passes the new rule too. Before training, test a proposed checker on a deliberately bad strategy. For triage, the check that rules out both shortcuts is whether the label matches the particular email.
 
 ---
 
-**That's the end of the course.** You trained a small model from 0 to about 85% on booking emails. You saw where it guesses. And you saw RL both learn a task and exploit a weak reward.
+**Which would you use here?** We already have a correct label per email. Supervised training can learn from every one of them, even when all four guesses miss. RL is more attractive when checking a proposed solution is easier than writing one, for example when you have tests for a programming problem. Next, compare both approaches on the same triage emails.
 
 Next steps: → [Going further](06-going-further.md)

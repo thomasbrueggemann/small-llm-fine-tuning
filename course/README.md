@@ -11,24 +11,26 @@ need space Pusan -> Mersin, 20x 20GP, green coffee beans. ready for pickup on sa
 Your booking system wants this:
 
 ```json
-{"origin": "KRPUS", "destination": "TRMER", "container_type": "20DV", "quantity": 20, "commodity": "coffee beans", "cargo_ready_date": "2027-10-16", ...}
+{"origin": "KRPUS", "destination": "TRMER", "container_type": "20DV", "quantity": 20, "commodity": "coffee beans", "cargo_ready_date": "2027-10-16", "reefer_temp_c": null, "dangerous_goods": null}
 ```
 
-You start with a small language model that gets none of these fully right. You train it on your laptop until it gets most of them right. Then you try to improve the score.
+Look at just two fields. To get `quantity`, you have to recognise that `20x` tells you how many containers to book, while `20GP` describes the equipment. To get `origin`, you have to know that Pusan maps to `KRPUS`. **Which part would you teach a model, and which would you look up?**
+
+Keep one booking handy as you work. Before each experiment, predict what will change, then check the actual answer alongside the score. The scores in these pages are from our runs, not targets you have to hit.
 
 ## The missions
 
-| | Mission | Training method | Time |
+| | Mission | Question | Time |
 |---|---|---|---|
-| 0 | [Setup](00-setup.md) (**before** the session, please) | none | 15–20 min |
-| 1 | [The untrained model](01-the-untrained-model.md): how it does before training | none (baseline) | 10 min |
-| 2 | [Train it](02-train-it.md): from 0 to ~85% | Full fine-tuning (supervised) | 15 min |
-| 3 | [Ports it hasn't seen](03-unseen-ports.md): what training doesn't teach | none (testing the mission 2 model) | 10 min |
-| 4 | [Leaderboard](04-leaderboard.md): try settings and methods, compare scores | Full fine-tuning, LoRA, QLoRA (Mac) | 60 min |
-| 5 | [Reinforcement learning](05-reinforcement-learning.md): learning from a checker, and a reward that gets gamed | Reinforcement learning (simplified GRPO) | 25 min |
-| + | [Going further](06-going-further.md): your own data, bigger models, export | LoRA on your own data, merging adapters | at home |
+| 0 | [Setup](00-setup.md) (before the session) | How do we keep the experiment fair? | 15–20 min |
+| 1 | [The starting model](01-the-untrained-model.md) | What can instructions alone do? | 10 min |
+| 2 | [Train it](02-train-it.md) | How does an example change the next answer? | 15 min |
+| 3 | [Ports it hasn't seen](03-unseen-ports.md) | How do we catch a real code for the wrong port? | 10 min |
+| 4 | [Leaderboard](04-leaderboard.md) | How much of the model needs to change? | 60 min |
+| 5 | [Reinforcement learning](05-reinforcement-learning.md) | What can a model learn from a score alone? | 25 min |
+| + | [Going further](06-going-further.md) | How would you design and test your own task? | at home |
 
-You need no maths and no machine-learning experience. You mostly run one-line commands and look at the results. If you prefer the theory, read the [primer](../PRIMER.md).
+You need no maths or machine-learning experience. Start with [setup](00-setup.md). For more detail on the mechanisms and measurements, see the [primer](../PRIMER.md).
 
 ## Words you'll see
 
