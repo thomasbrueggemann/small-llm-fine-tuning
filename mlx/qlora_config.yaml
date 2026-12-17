@@ -1,0 +1,26 @@
+# QLoRA with Apple's MLX: LoRA adapters on top of a 4-bit quantized base model.
+# Run from the repo root:  uv run ft train qlora   (or: uv run mlx_lm.lora -c mlx/qlora_config.yaml)
+#
+# Same student model as the PyTorch runs, but pre-quantized to 4 bits per weight
+# by the mlx-community. ~280 MB instead of ~1 GB.
+model: mlx-community/Qwen2.5-0.5B-Instruct-4bit
+train: true
+data: data/booking          # the same booking emails as `ft train lora`
+adapter_path: outputs/mlx-qlora
+
+fine_tune_type: lora        # also try: dora, or full (full only works on non-quantized models)
+num_layers: -1              # add LoRA to every transformer layer (-1 = all)
+lora_parameters:
+  rank: 8
+  scale: 2.0                # = lora_alpha / rank in PyTorch terms (16 / 8)
+  dropout: 0.05
+
+mask_prompt: true           # learn only the assistant replies, not the questions
+batch_size: 4
+iters: 80                   # 2 epochs over 160 examples, same as `ft train lora`
+learning_rate: 2.0e-4
+steps_per_report: 10
+steps_per_eval: 10
+val_batches: -1
+max_seq_length: 512
+seed: 0

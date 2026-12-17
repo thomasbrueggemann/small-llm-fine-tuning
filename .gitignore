@@ -1,0 +1,17 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Trained runs: large, machine-specific, and may contain local paths. Never share this folder.
+outputs/
+
+# Local tooling and the old one-page draft that predates the course
+.claude/
+artifact/

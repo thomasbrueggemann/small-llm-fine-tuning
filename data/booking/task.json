@@ -1,0 +1,5 @@
+{
+ "description": "Extract a booking request email into JSON",
+ "scorer": "json_fields",
+ "system": "Extract the booking request from the email as JSON with the keys origin, destination, container_type, quantity, commodity, cargo_ready_date, reefer_temp_c, dangerous_goods. Use UN/LOCODEs for ports. Use null for anything not stated."
+}

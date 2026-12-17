@@ -1,0 +1,15 @@
+{
+ "description": "Classify a customer email into one intent",
+ "scorer": "exact",
+ "system": "Classify the customer email. Answer with exactly one label: booking_request, booking_amendment, cancellation, tracking, documentation, rate_quote, detention_demurrage, rollover_complaint.",
+ "labels": [
+  "booking_request",
+  "booking_amendment",
+  "cancellation",
+  "tracking",
+  "documentation",
+  "rate_quote",
+  "detention_demurrage",
+  "rollover_complaint"
+ ]
+}

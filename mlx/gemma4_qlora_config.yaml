@@ -1,0 +1,36 @@
+# Going bigger on a Mac: QLoRA on Gemma 4 E2B (2.3B effective parameters, 5.1B with its
+# embedding tables; 4-bit, ~3.6 GB download). Same booking data as `ft train lora`, with a
+# more memory-frugal recipe (last 16 layers only, lower learning rate). Not scored by us yet.
+# Licence: check the model card (Google lists Apache-2.0; the mlx-community copy is tagged gemma).
+#
+# Easiest (trains, scores, and puts it on the leaderboard):
+#   uv run ft train qlora --model mlx-community/gemma-4-e2b-it-4bit --out outputs/gemma4
+# Or with this hand-tuned config (only the last 16 layers, gradient checkpointing: less memory):
+#   uv run mlx_lm.lora -c mlx/gemma4_qlora_config.yaml
+#   uv run python mlx/eval_mlx.py --model mlx-community/gemma-4-e2b-it-4bit --adapter outputs/mlx-gemma4
+#
+# Swap `model:` for any mlx-community 4-bit model under ~9B, e.g.
+#   mlx-community/Qwen2.5-7B-Instruct-4bit   (~4.3 GB, Mac with 16 GB+, 24 GB comfortable)
+#   mlx-community/Phi-4-mini-instruct-4bit   (~2.2 GB, MIT licence)
+model: mlx-community/gemma-4-e2b-it-4bit
+train: true
+data: data/booking
+adapter_path: outputs/mlx-gemma4
+
+fine_tune_type: lora
+num_layers: 16          # only add LoRA to the last 16 transformer layers (saves memory on bigger models)
+lora_parameters:
+  rank: 8
+  scale: 2.0
+  dropout: 0.05
+
+mask_prompt: true       # learn only the assistant replies
+batch_size: 4
+iters: 80               # 2 epochs over 160 examples
+learning_rate: 1.0e-4
+steps_per_report: 10
+steps_per_eval: 20
+val_batches: -1
+max_seq_length: 768
+grad_checkpoint: true   # trade compute for memory: recompute activations instead of storing them
+seed: 0
